@@ -33,8 +33,9 @@ class Settings(BaseSettings):
     AUTH_RATE_LIMIT_MAX_ATTEMPTS: int = Field(default=10, ge=1, le=1000)
     AUTH_RATE_LIMIT_WINDOW_SECONDS: int = Field(default=300, ge=10, le=3600)
 
-    # Email & 6-Digit OTP settings
-    EMAIL_MODE: Literal["console", "smtp"] = "console"
+    # Email & 6-Digit OTP settings ("console" | "smtp" | "brevo_api")
+    EMAIL_MODE: Literal["console", "smtp", "brevo_api"] = "console"
+    BREVO_API_KEY: str = ""
     SMTP_HOST: str = "smtp.gmail.com"
     SMTP_PORT: int = Field(default=587, ge=1, le=65535)
     SMTP_USER: str = ""
@@ -116,7 +117,12 @@ class Settings(BaseSettings):
                 or not self.SMTP_PASSWORD.strip()
             ):
                 raise ValueError(
-                    "EMAIL_MODE='smtp' requires SMTP_HOST, SMTP_USER, and SMTP_PASSWORD in .env."
+                    "EMAIL_MODE='smtp' requires SMTP_HOST, SMTP_USER, and SMTP_PASSWORD."
+                )
+        if self.EMAIL_MODE == "brevo_api":
+            if not self.BREVO_API_KEY.strip() or not self.SMTP_FROM_EMAIL.strip():
+                raise ValueError(
+                    "EMAIL_MODE='brevo_api' requires BREVO_API_KEY and SMTP_FROM_EMAIL."
                 )
         if self.ENVIRONMENT == "production":
             if len(self.SECRET_KEY.strip()) < 32:

@@ -1,10 +1,62 @@
+import json
 import smtplib
+import urllib.error
+import urllib.request
 from email.message import EmailMessage
 
 from app.core.config import settings
 from app.core.logging import get_logger
 
 logger = get_logger(__name__)
+
+BREVO_TRANSACTIONAL_EMAIL_URL = "https://api.brevo.com/v3/smtp/email"
+
+
+def _send_via_brevo_api(
+    to_email: str,
+    subject: str,
+    plain_text: str,
+    html_body: str,
+) -> None:
+    payload = {
+        "sender": {
+            "name": settings.SMTP_FROM_NAME,
+            "email": settings.SMTP_FROM_EMAIL,
+        },
+        "to": [{"email": to_email}],
+        "subject": subject,
+        "htmlContent": html_body,
+        "textContent": plain_text,
+    }
+
+    request = urllib.request.Request(
+        BREVO_TRANSACTIONAL_EMAIL_URL,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "accept": "application/json",
+            "api-key": settings.BREVO_API_KEY.strip(),
+            "content-type": "application/json",
+        },
+        method="POST",
+    )
+
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            status_code = response.getcode()
+            if status_code not in (200, 201, 202):
+                raise RuntimeError(f"Brevo API returned unexpected status: {status_code}")
+    except urllib.error.HTTPError as exc:
+        error_detail = exc.read().decode("utf-8", errors="ignore")
+        logger.error(
+            "Brevo API HTTP error",
+            extra={"status_code": exc.code, "detail": error_detail, "to_email": to_email},
+        )
+        raise RuntimeError(f"Brevo API failed ({exc.code}): {error_detail}") from exc
+
+    logger.info(
+        "Email delivered via Brevo HTTPS API",
+        extra={"to_email": to_email, "subject": subject},
+    )
 
 
 def _deliver_email(
@@ -13,19 +65,23 @@ def _deliver_email(
     plain_text: str,
     html_body: str,
 ) -> None:
-    """Send an email via SMTP or log it in console mode for local dev/testing."""
+    """Send an email via Brevo HTTPS API, SMTP, or log it in console mode."""
     if settings.EMAIL_MODE == "console":
         logger.info(
             "Email sent in console mode",
             extra={"to_email": to_email, "subject": subject},
         )
         print("\n" + "=" * 60)
-        print(f"[CareerOrbit AI Email — CONSOLE MODE]")
+        print("[CareerOrbit AI Email — CONSOLE MODE]")
         print(f"To:      {to_email}")
         print(f"Subject: {subject}")
         print("-" * 60)
         print(plain_text)
         print("=" * 60 + "\n")
+        return
+
+    if settings.EMAIL_MODE == "brevo_api":
+        _send_via_brevo_api(to_email, subject, plain_text, html_body)
         return
 
     msg = EmailMessage()
