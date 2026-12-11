@@ -3,12 +3,14 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.orm import Session
 
 from app.api.v1.router import api_v1_router
 from app.core.config import settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import get_logger, setup_logging
 from app.db.database import engine
+from app.services.admin_service import ensure_admin_user
 
 # Initialize structured logging before creating the app
 setup_logging()
@@ -26,6 +28,15 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             "api_prefix": settings.API_V1_PREFIX,
         },
     )
+    try:
+        with Session(engine) as db:
+            ensure_admin_user(db)
+    except Exception as exc:
+        logger.warning(
+            "Skipped admin bootstrap check during startup",
+            extra={"error": str(exc)},
+        )
+
     yield
     logger.info("Shutting down CareerOrbit AI backend")
     engine.dispose()

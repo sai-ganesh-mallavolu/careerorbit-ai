@@ -76,6 +76,38 @@ def get_current_user_with_csrf(
     return session.user
 
 
+def get_current_admin(
+    current_user: User = Depends(get_current_user),
+) -> User:
+    """Ensure the authenticated user has active administrator privileges (GET routes)."""
+    if not current_user.is_active or not current_user.is_admin:
+        logger.warning(
+            "Unauthorized admin route access attempt",
+            extra={"user_id": current_user.id, "email": current_user.email},
+        )
+        raise ForbiddenError(
+            message="Administrator access required.",
+            code="ADMIN_ACCESS_REQUIRED",
+        )
+    return current_user
+
+
+def get_current_admin_with_csrf(
+    current_user: User = Depends(get_current_user_with_csrf),
+) -> User:
+    """Ensure the authenticated user is an active admin with valid CSRF token (mutations)."""
+    if not current_user.is_active or not current_user.is_admin:
+        logger.warning(
+            "Unauthorized admin mutation attempt",
+            extra={"user_id": current_user.id, "email": current_user.email},
+        )
+        raise ForbiddenError(
+            message="Administrator access required.",
+            code="ADMIN_ACCESS_REQUIRED",
+        )
+    return current_user
+
+
 def verify_resource_ownership(
     resource_owner_id: int,
     current_user: User,

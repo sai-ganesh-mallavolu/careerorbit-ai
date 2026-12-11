@@ -198,9 +198,11 @@ function OrbitRing({ score }: { score: number }) {
 function Sidebar({
     isOpen,
     onClose,
+    isAdmin,
 }: {
     isOpen: boolean;
     onClose: () => void;
+    isAdmin: boolean;
 }) {
     return (
         <>
@@ -249,14 +251,14 @@ function Sidebar({
                                     href={item.href}
                                     onClick={onClose}
                                     className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${isActive
-                                        ? "bg-primary-light text-primary"
-                                        : "text-text-secondary hover:bg-slate-50 hover:text-text-primary"
+                                            ? "bg-primary-light text-primary"
+                                            : "text-text-secondary hover:bg-slate-50 hover:text-text-primary"
                                         }`}
                                 >
                                     <span
                                         className={`flex h-8 w-8 items-center justify-center rounded-lg text-base ${isActive
-                                            ? "bg-white text-primary shadow-sm"
-                                            : "bg-slate-50 text-text-muted"
+                                                ? "bg-white text-primary shadow-sm"
+                                                : "bg-slate-50 text-text-muted"
                                             }`}
                                         aria-hidden="true"
                                     >
@@ -267,6 +269,32 @@ function Sidebar({
                                 </Link>
                             );
                         })}
+
+                        {isAdmin && (
+                            <div className="pt-3">
+                                <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+                                    Administration
+                                </p>
+                                <Link
+                                    href="/admin"
+                                    onClick={onClose}
+                                    className="flex items-center justify-between rounded-xl border border-indigo-200/80 bg-indigo-50/70 px-3 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-indigo-100/80"
+                                >
+                                    <span className="flex items-center gap-3">
+                                        <span
+                                            className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-base text-primary shadow-sm"
+                                            aria-hidden="true"
+                                        >
+                                            ✦
+                                        </span>
+                                        <span>Admin Console</span>
+                                    </span>
+                                    <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold uppercase text-white">
+                                        Admin
+                                    </span>
+                                </Link>
+                            </div>
+                        )}
                     </nav>
                 </div>
 
@@ -330,7 +358,13 @@ function MobileHeader({
     );
 }
 
-function DashboardHeader({ user }: { user: DashboardUserSummary }) {
+function DashboardHeader({
+    user,
+    isAdmin,
+}: {
+    user: DashboardUserSummary;
+    isAdmin: boolean;
+}) {
     return (
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -347,13 +381,24 @@ function DashboardHeader({ user }: { user: DashboardUserSummary }) {
                 </p>
             </div>
 
-            <Link
-                href="/roadmap"
-                className="inline-flex w-fit items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-primary-dark hover:shadow-md"
-            >
-                View My Roadmap
-                <span className="ml-2">→</span>
-            </Link>
+            <div className="flex flex-wrap items-center gap-3">
+                {isAdmin && (
+                    <Link
+                        href="/admin"
+                        className="inline-flex w-fit items-center justify-center rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-indigo-100"
+                    >
+                        Admin Panel
+                    </Link>
+                )}
+
+                <Link
+                    href="/roadmap"
+                    className="inline-flex w-fit items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-primary-dark hover:shadow-md"
+                >
+                    View My Roadmap
+                    <span className="ml-2">→</span>
+                </Link>
+            </div>
         </div>
     );
 }
@@ -539,10 +584,10 @@ function SkillGapOverview({
 
                                 <span
                                     className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${skill.priority === "High"
-                                        ? "bg-danger-light text-danger"
-                                        : skill.priority === "Medium"
-                                            ? "bg-warning-light text-warning"
-                                            : "bg-success-light text-success"
+                                            ? "bg-danger-light text-danger"
+                                            : skill.priority === "Medium"
+                                                ? "bg-warning-light text-warning"
+                                                : "bg-success-light text-success"
                                         }`}
                                 >
                                     {skill.priority}
@@ -618,14 +663,14 @@ function MissionsCard({
                             disabled={busy}
                             onClick={() => onToggleMission(mission)}
                             className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-all disabled:opacity-60 ${mission.is_completed
-                                ? "border-success/20 bg-success-light/50"
-                                : "border-border bg-white hover:border-primary/30 hover:bg-primary-light/30"
+                                    ? "border-success/20 bg-success-light/50"
+                                    : "border-border bg-white hover:border-primary/30 hover:bg-primary-light/30"
                                 }`}
                         >
                             <span
                                 className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-sm font-bold ${mission.is_completed
-                                    ? "border-success bg-success text-white"
-                                    : "border-border bg-slate-50 text-text-muted"
+                                        ? "border-success bg-success text-white"
+                                        : "border-border bg-slate-50 text-text-muted"
                                     }`}
                             >
                                 {mission.is_completed ? "✓" : index + 1}
@@ -634,8 +679,8 @@ function MissionsCard({
                             <span className="min-w-0 flex-1">
                                 <span
                                     className={`block text-sm font-semibold ${mission.is_completed
-                                        ? "text-success line-through"
-                                        : "text-text-primary"
+                                            ? "text-success line-through"
+                                            : "text-text-primary"
                                         }`}
                                 >
                                     {mission.title}
@@ -710,10 +755,10 @@ function CareerJourneyCard({
                         <div className="flex flex-col items-center">
                             <div
                                 className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${step.status === "Completed"
-                                    ? "bg-success text-white"
-                                    : step.status === "Current"
-                                        ? "bg-primary text-white"
-                                        : "bg-slate-100 text-text-muted"
+                                        ? "bg-success text-white"
+                                        : step.status === "Current"
+                                            ? "bg-primary text-white"
+                                            : "bg-slate-100 text-text-muted"
                                     }`}
                             >
                                 {step.status === "Completed" ? "✓" : step.number}
@@ -732,10 +777,10 @@ function CareerJourneyCard({
 
                                 <span
                                     className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${step.status === "Completed"
-                                        ? "bg-success-light text-success"
-                                        : step.status === "Current"
-                                            ? "bg-primary-light text-primary"
-                                            : "bg-slate-100 text-text-muted"
+                                            ? "bg-success-light text-success"
+                                            : step.status === "Current"
+                                                ? "bg-primary-light text-primary"
+                                                : "bg-slate-100 text-text-muted"
                                         }`}
                                 >
                                     {step.status}
@@ -818,7 +863,11 @@ function QuickActions() {
 
 export default function DashboardPage() {
     const router = useRouter();
-    const { isAuthenticated, isLoading: authLoading } = useAuth();
+    const {
+        user: authUser,
+        isAuthenticated,
+        isLoading: authLoading,
+    } = useAuth();
 
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [loading, setLoading] = useState(true);
@@ -907,11 +956,14 @@ export default function DashboardPage() {
         );
     }
 
+    const isAdmin = Boolean(authUser?.is_admin);
+
     return (
         <div className="min-h-screen bg-background">
             <Sidebar
                 isOpen={isSidebarOpen}
                 onClose={() => setIsSidebarOpen(false)}
+                isAdmin={isAdmin}
             />
 
             <div className="min-h-screen lg:pl-64">
@@ -933,7 +985,10 @@ export default function DashboardPage() {
 
                         {data && (
                             <>
-                                <DashboardHeader user={data.user} />
+                                <DashboardHeader
+                                    user={data.user}
+                                    isAdmin={isAdmin}
+                                />
 
                                 <div className="mt-8 space-y-6">
                                     <OrbitScoreCard card={data.orbit_score} />

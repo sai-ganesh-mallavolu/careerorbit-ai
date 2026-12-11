@@ -49,6 +49,8 @@ interface ProfileSkill {
 }
 
 interface ProfileData {
+    email: string;
+    profile_completeness: number;
     full_name: string;
     education_level: string;
     field_of_study: string;
@@ -60,18 +62,49 @@ interface ProfileData {
     skills: ProfileSkill[];
 }
 
-interface ProfileResponse {
-    email: string;
-    profile_completeness: number;
+interface ProfileUpdateApiResponse {
+    message: string;
     profile: ProfileData;
+}
+
+function normalizeProfilePayload(
+    raw: ProfileData | ProfileUpdateApiResponse,
+): ProfileData {
+    if (
+        raw &&
+        typeof raw === "object" &&
+        "profile" in raw &&
+        raw.profile &&
+        typeof raw.profile === "object"
+    ) {
+        return {
+            ...raw.profile,
+            email:
+                raw.profile.email ??
+                ("email" in raw && typeof raw.email === "string"
+                    ? raw.email
+                    : ""),
+            profile_completeness:
+                typeof raw.profile.profile_completeness === "number"
+                    ? raw.profile.profile_completeness
+                    : "profile_completeness" in raw &&
+                        typeof raw.profile_completeness === "number"
+                        ? raw.profile_completeness
+                        : 0,
+        };
+    }
+
+    return raw as ProfileData;
 }
 
 function Sidebar({
     isOpen,
     onClose,
+    isAdmin,
 }: {
     isOpen: boolean;
     onClose: () => void;
+    isAdmin: boolean;
 }) {
     return (
         <>
@@ -120,14 +153,14 @@ function Sidebar({
                                     href={item.href}
                                     onClick={onClose}
                                     className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${isActive
-                                        ? "bg-primary-light text-primary"
-                                        : "text-text-secondary hover:bg-slate-50 hover:text-text-primary"
+                                            ? "bg-primary-light text-primary"
+                                            : "text-text-secondary hover:bg-slate-50 hover:text-text-primary"
                                         }`}
                                 >
                                     <span
                                         className={`flex h-8 w-8 items-center justify-center rounded-lg text-base ${isActive
-                                            ? "bg-white text-primary shadow-sm"
-                                            : "bg-slate-50 text-text-muted"
+                                                ? "bg-white text-primary shadow-sm"
+                                                : "bg-slate-50 text-text-muted"
                                             }`}
                                         aria-hidden="true"
                                     >
@@ -138,6 +171,32 @@ function Sidebar({
                                 </Link>
                             );
                         })}
+
+                        {isAdmin && (
+                            <div className="pt-3">
+                                <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+                                    Administration
+                                </p>
+                                <Link
+                                    href="/admin"
+                                    onClick={onClose}
+                                    className="flex items-center justify-between rounded-xl border border-indigo-200/80 bg-indigo-50/70 px-3 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-indigo-100/80"
+                                >
+                                    <span className="flex items-center gap-3">
+                                        <span
+                                            className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-base text-primary shadow-sm"
+                                            aria-hidden="true"
+                                        >
+                                            ✦
+                                        </span>
+                                        <span>Admin Console</span>
+                                    </span>
+                                    <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold uppercase text-white">
+                                        Admin
+                                    </span>
+                                </Link>
+                            </div>
+                        )}
                     </nav>
                 </div>
 
@@ -320,7 +379,12 @@ const selectClassName =
 
 export default function ProfilePage() {
     const router = useRouter();
-    const { isAuthenticated, isLoading: authLoading, logout } = useAuth();
+    const {
+        user: authUser,
+        isAuthenticated,
+        isLoading: authLoading,
+        logout,
+    } = useAuth();
 
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [loading, setLoading] = useState(true);
@@ -351,19 +415,29 @@ export default function ProfilePage() {
         text: string;
     } | null>(null);
 
-    const applyProfileResponse = (data: ProfileResponse) => {
-        setEmail(data.email);
-        setCompleteness(data.profile_completeness);
-        const p = data.profile;
-        setName(p.full_name);
-        setEducationLevel(p.education_level);
-        setFieldOfStudy(p.field_of_study);
-        setGraduationYear(String(p.graduation_year));
-        setTargetCareer(p.target_career);
-        setLearningTime(p.daily_learning_time.replace(/–/g, "-"));
-        setCareerGoal(p.career_goal);
-        setSkills(p.skills);
-        setInterests(p.career_interests);
+    const applyProfileResponse = (
+        raw: ProfileData | ProfileUpdateApiResponse,
+    ) => {
+        const p = normalizeProfilePayload(raw);
+        setEmail(p.email ?? authUser?.email ?? "");
+        setCompleteness(
+            typeof p.profile_completeness === "number"
+                ? p.profile_completeness
+                : 0,
+        );
+        setName(p.full_name ?? "");
+        setEducationLevel(p.education_level ?? "undergraduate");
+        setFieldOfStudy(p.field_of_study ?? "");
+        setGraduationYear(String(p.graduation_year ?? 2027));
+        setTargetCareer(p.target_career ?? "Software Engineer");
+        setLearningTime(
+            (p.daily_learning_time ?? "1-2 hours").replace(/–/g, "-"),
+        );
+        setCareerGoal(p.career_goal ?? "");
+        setSkills(Array.isArray(p.skills) ? p.skills : []);
+        setInterests(
+            Array.isArray(p.career_interests) ? p.career_interests : [],
+        );
     };
 
     useEffect(() => {
@@ -381,7 +455,9 @@ export default function ProfilePage() {
 
         async function fetchProfile() {
             try {
-                const data = await api.get<ProfileResponse>("/api/v1/profile");
+                const data = await api.get<
+                    ProfileData | ProfileUpdateApiResponse
+                >("/api/v1/profile");
                 if (!cancelled) {
                     applyProfileResponse(data);
                 }
@@ -431,7 +507,9 @@ export default function ProfilePage() {
                 name: trimmed,
                 proficiency_level: customSkillLevel,
             });
-            const refreshed = await api.get<ProfileResponse>("/api/v1/profile");
+            const refreshed = await api.get<
+                ProfileData | ProfileUpdateApiResponse
+            >("/api/v1/profile");
             applyProfileResponse(refreshed);
             setCustomSkill("");
             setStatusMessage({
@@ -483,7 +561,9 @@ export default function ProfilePage() {
         setSkillBusy(true);
         try {
             await api.delete(`/api/v1/profile/skills/${skillId}`);
-            const refreshed = await api.get<ProfileResponse>("/api/v1/profile");
+            const refreshed = await api.get<
+                ProfileData | ProfileUpdateApiResponse
+            >("/api/v1/profile");
             applyProfileResponse(refreshed);
             setStatusMessage({
                 type: "success",
@@ -553,7 +633,9 @@ export default function ProfilePage() {
 
         setSaving(true);
         try {
-            const updated = await api.patch<ProfileResponse>("/api/v1/profile", {
+            const updated = await api.patch<
+                ProfileData | ProfileUpdateApiResponse
+            >("/api/v1/profile", {
                 full_name: name.trim(),
                 education_level: educationLevel,
                 field_of_study: fieldOfStudy.trim(),
@@ -610,6 +692,7 @@ export default function ProfilePage() {
             <Sidebar
                 isOpen={isSidebarOpen}
                 onClose={() => setIsSidebarOpen(false)}
+                isAdmin={Boolean(authUser?.is_admin)}
             />
 
             <div className="min-h-screen lg:pl-64">
@@ -983,8 +1066,8 @@ export default function ProfilePage() {
                                 <div
                                     role="status"
                                     className={`rounded-xl border px-4 py-3 text-sm font-medium ${statusMessage.type === "success"
-                                        ? "border-success/20 bg-success-light text-success"
-                                        : "border-danger/20 bg-danger-light text-danger"
+                                            ? "border-success/20 bg-success-light text-success"
+                                            : "border-danger/20 bg-danger-light text-danger"
                                         }`}
                                 >
                                     {statusMessage.text}

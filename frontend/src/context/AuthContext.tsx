@@ -17,6 +17,7 @@ export interface AuthUser {
     email: string;
     is_active?: boolean;
     is_verified?: boolean;
+    is_admin?: boolean;
     verified_at?: string | null;
     created_at?: string;
 }

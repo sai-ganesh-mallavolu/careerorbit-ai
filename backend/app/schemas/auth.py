@@ -144,6 +144,7 @@ class UserResponse(BaseModel):
     email: EmailStr
     is_active: bool
     is_verified: bool
+    is_admin: bool = False
     verified_at: datetime | None = None
     created_at: datetime
     updated_at: datetime

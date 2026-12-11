@@ -23,6 +23,11 @@ class Settings(BaseSettings):
     # Application security
     SECRET_KEY: str = ""
 
+    # Admin account bootstrap (configured via environment variables)
+    ADMIN_EMAIL: str = ""
+    ADMIN_PASSWORD: str = ""
+    ADMIN_FULL_NAME: str = "CareerOrbit Admin"
+
     # Authentication sessions & cookies
     SESSION_COOKIE_NAME: str = "careerorbit_session"
     SESSION_EXPIRE_DAYS: int = Field(default=7, ge=1, le=30)
